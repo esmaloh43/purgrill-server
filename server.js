@@ -17,7 +17,8 @@ const PRICE_MAP = {
 app.use(cors({ origin: process.env.ALLOWED_ORIGIN || '*' }));
 app.use(express.json());
 
-// ─── Health check (Uptime Robot ping ce endpoint) ────────────────────────────
+// ─── Health check — répond sur / ET /ping (Uptime Robot accepte les deux) ────
+app.get('/',     (req, res) => res.json({ status: 'ok', ts: Date.now() }));
 app.get('/ping', (req, res) => res.json({ status: 'ok', ts: Date.now() }));
 
 // ─── Création de session Stripe Checkout ─────────────────────────────────────

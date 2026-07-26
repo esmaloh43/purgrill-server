@@ -10,9 +10,24 @@ app.get('/', (req, res) => {
   res.json({ status: 'ok', ts: Date.now() });
 });
 
+// Récupère le coupon EXIT15 (-15%, popup exit-intent), le crée s'il n'existe pas encore
+async function getOrCreateExitCoupon() {
+  const COUPON_ID = 'EXIT15';
+  try {
+    return await stripe.coupons.retrieve(COUPON_ID);
+  } catch (err) {
+    return await stripe.coupons.create({
+      id: COUPON_ID,
+      percent_off: 15,
+      duration: 'once',
+      name: 'Popup exit-intent -15%'
+    });
+  }
+}
+
 app.post('/create-checkout-session', async (req, res) => {
   try {
-    const session = await stripe.checkout.sessions.create({
+    const sessionParams = {
       payment_method_types: ['card'],
       shipping_address_collection: {
         allowed_countries: ['FR', 'BE', 'CH', 'LU', 'MC']
@@ -46,7 +61,15 @@ app.post('/create-checkout-session', async (req, res) => {
       locale: 'fr',
       success_url: `${process.env.BASE_URL}/success.html`,
       cancel_url: `${process.env.BASE_URL}/index.html`,
-    });
+    };
+
+    // Si le front envoie discount_code: 'EXIT15' (popup exit-intent), on applique -15%
+    if (req.body.discount_code === 'EXIT15') {
+      const coupon = await getOrCreateExitCoupon();
+      sessionParams.discounts = [{ coupon: coupon.id }];
+    }
+
+    const session = await stripe.checkout.sessions.create(sessionParams);
 
     res.json({ url: session.url });
 
